@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zelos — Your Personal 360° AI Health, Fitness &amp; Nutrition Coach</title>
+<meta name="description" content="Zelos is a personal AI health coach that connects your nutrition, fitness, sleep, and mood to reveal patterns and personalize your physical and mental wellbeing. Coming soon to Android and iOS." />
+<meta property="og:title" content="Zelos — Your Personal 360° AI Health Coach" />
+<meta property="og:description" content="Zelos connects your nutrition, fitness, sleep, and mood to reveal hidden patterns and guide your wellbeing. Coming soon." />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Zelos — Your Personal 360° AI Health Coach" />
+<meta name="twitter:description" content="Zelos connects your nutrition, fitness, sleep, and mood to reveal hidden patterns and guide your wellbeing. Coming soon." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+<style>
+/* ── Tokens ─────────────────────────────────────────────────── */
+:root {
+  --bg:             #0A0B0F;
+  --bg-2:           #0E1016;
+  --ink:            #ECEEF3;
+  --ink-soft:       #9BA1AE;
+  --ink-faint:      #5C616E;
+  --hairline:       rgba(255,255,255,0.10);
+  --hairline-soft:  rgba(255,255,255,0.06);
+  --peri:           oklch(0.72 0.13 274);
+  --mint:           oklch(0.82 0.11 165);
+  --peri-rgb:       126,141,235;
+  --mint-rgb:       120,224,186;
+  --glass:          rgba(255,255,255,0.035);
+  --glass-2:        rgba(255,255,255,0.06);
+  --ease-out:       cubic-bezier(.22,1,.36,1);
+}
+
+/* ── Reset ───────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Manrope', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+body.booting { overflow: hidden; height: 100vh; }
+
+.mono { font-family: 'Space Mono', monospace; letter-spacing: 0.04em; }
+
+a:focus-visible,
+button:focus-visible { outline: 2px solid var(--peri); outline-offset: 3px; border-radius: 8px; }
+
+/* ── Boot sequence ──────────────────────────────────────────── */
+.boot {
+  position: fixed; inset: 0; z-index: 999;
+  background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.9s ease, visibility 0.9s ease;
+}
+.boot.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.boot-tag {
+  font-size: 11px; letter-spacing: 0.4em; text-transform: uppercase;
+  color: var(--ink-faint); margin-bottom: 36px;
+}
+.boot-word {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+  font-size: clamp(56px, 13vw, 132px); letter-spacing: -0.04em;
+  line-height: 1; color: var(--ink);
+}
+.boot-count {
+  font-size: 13px; color: var(--peri); margin-top: 34px; letter-spacing: 0.3em;
+}
+.boot-bar {
+  margin-top: 16px; width: min(280px, 64vw); height: 1px;
+  background: var(--hairline); position: relative; overflow: hidden;
+}
+.boot-bar-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+  background: linear-gradient(90deg, var(--peri), var(--mint));
+  transition: width 0.05s linear;
+}
+.boot-hint {
+  position: absolute; bottom: 38px;
+  font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase;
+  color: var(--ink-faint);
+  animation: blink 2.4s ease-in-out infinite;
+}
+@keyframes blink { 0%,100% { opacity: 0.3; } 50% { opacity: 0.9; } }
+
+/* ── Ambient field ──────────────────────────────────────────── */
+.field {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  overflow: hidden;
+}
+.glow {
+  position: absolute; border-radius: 50%;
+  filter: blur(90px); opacity: 0.55; mix-blend-mode: screen;
+}
+.g-peri {
+  width: 50vw; height: 50vw; min-width: 480px; min-height: 480px;
+  left: 8%; top: -8%;
+  background: radial-gradient(circle, rgba(var(--peri-rgb),0.55), transparent 68%);
+  animation: float1 30s ease-in-out infinite alternate;
+}
+.g-mint {
+  width: 42vw; height: 42vw; min-width: 420px; min-height: 420px;
+  right: 4%; top: 22%;
+  background: radial-gradient(circle, rgba(var(--mint-rgb),0.40), transparent 68%);
+  animation: float2 36s ease-in-out infinite alternate;
+}
+@keyframes float1 { to { transform: translate(6vw, 7vh) scale(1.12); } }
+@keyframes float2 { to { transform: translate(-5vw, -6vh) scale(0.92); } }
+
+.grid-lines {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.5;
+  background-image:
+    linear-gradient(var(--hairline-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hairline-soft) 1px, transparent 1px);
+  background-size: 100% 100%, 120px 100%;
+  -webkit-mask-image: radial-gradient(120% 80% at 50% 0%, #000 30%, transparent 80%);
+          mask-image: radial-gradient(120% 80% at 50% 0%, #000 30%, transparent 80%);
+}
+
+/* ── Topbar ─────────────────────────────────────────────────── */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22px 30px;
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--ink-soft);
+  mix-blend-mode: difference;
+}
+.topbar .brand {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+  letter-spacing: 0.04em; font-size: 15px;
+  text-transform: none; color: #fff;
+}
+
+/* ── Hero ───────────────────────────────────────────────────── */
+.hero {
+  position: relative; z-index: 2;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  padding: 120px 24px 80px;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase;
+  color: var(--ink-soft); margin-bottom: 32px;
+}
+.hero-eyebrow .pip {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--mint); box-shadow: 0 0 12px var(--mint);
+}
+.hero-word {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+  font-size: clamp(72px, 19vw, 230px); line-height: 0.86;
+  letter-spacing: -0.05em;
+  background: linear-gradient(180deg, #fff 0%, #B9BECC 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-tagline {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 400;
+  font-size: clamp(20px, 3.4vw, 30px); letter-spacing: -0.01em;
+  color: var(--ink); margin-top: 30px; text-wrap: balance;
+}
+.hero-sub {
+  max-width: 540px; margin: 22px auto 0;
+  font-size: clamp(15px, 2.1vw, 17px); line-height: 1.6;
+  color: var(--ink-soft); text-wrap: pretty;
+}
+.hero-meta {
+  display: flex; gap: 26px; flex-wrap: wrap; justify-content: center;
+  margin-top: 46px;
+  font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.hero-meta span { display: inline-flex; align-items: center; gap: 9px; }
+.hero-meta .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--peri); }
+
+.scroll-cue {
+  position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%);
+  font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase;
+  color: var(--ink-faint);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.scroll-cue .line { width: 1px; height: 46px; background: linear-gradient(var(--ink-faint), transparent); }
+
+/* ── Hero reveal animations ─────────────────────────────────── */
+.enter { opacity: 0; transform: translateY(26px); }
+body.entered .enter {
+  opacity: 1; transform: none;
+  transition: opacity 1s var(--ease-out), transform 1s var(--ease-out);
+}
+body.entered .e1 { transition-delay: .15s; }
+body.entered .e2 { transition-delay: .28s; }
+body.entered .e3 { transition-delay: .41s; }
+body.entered .e4 { transition-delay: .54s; }
+body.entered .e5 { transition-delay: .67s; }
+
+/* ── Section atoms ──────────────────────────────────────────── */
+.label {
+  font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase;
+  color: var(--peri);
+  display: inline-flex; align-items: center; gap: 12px;
+}
+.label::before { content: ""; width: 26px; height: 1px; background: var(--peri); opacity: 0.6; }
+
+h2.big {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+  font-size: clamp(30px, 5.2vw, 60px); line-height: 1.02;
+  letter-spacing: -0.035em; color: var(--ink); text-wrap: balance;
+}
+
+/* ── Feature explorer ───────────────────────────────────────── */
+.explorer { position: relative; z-index: 2; }
+
+.exp-sticky {
+  position: sticky; top: 0; height: 100vh;
+  display: grid; grid-template-columns: 1fr 1fr;
+  align-items: center; gap: 40px;
+  max-width: 1180px; margin: 0 auto; padding: 0 40px;
+}
+.exp-left { max-width: 460px; }
+.exp-intro { margin-bottom: 40px; }
+.exp-intro h2 { margin-top: 18px; }
+
+.exp-list { display: flex; flex-direction: column; gap: 4px; }
+.exp-item {
+  border-top: 1px solid var(--hairline-soft);
+  padding: 18px 0; display: flex; gap: 18px; align-items: flex-start;
+  opacity: 0.4; cursor: pointer;
+  transition: opacity 0.5s ease, padding 0.5s ease;
+}
+.exp-item:last-child { border-bottom: 1px solid var(--hairline-soft); }
+.exp-num {
+  font-family: 'Space Mono', monospace; font-size: 12px;
+  color: var(--ink-faint); padding-top: 4px; letter-spacing: 0.1em;
+  transition: color 0.5s ease; flex: none;
+}
+.exp-body h3 {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 500;
+  font-size: 20px; letter-spacing: -0.01em;
+  color: var(--ink); margin-bottom: 6px;
+}
+.exp-body p {
+  font-size: 14px; line-height: 1.55; color: var(--ink-soft);
+  max-height: 0; overflow: hidden; opacity: 0;
+  transition: max-height 0.5s ease, opacity 0.5s ease, margin 0.5s ease;
+}
+.exp-item.active { opacity: 1; }
+.exp-item.active .exp-num { color: var(--mint); }
+.exp-item.active .exp-body p { max-height: 80px; opacity: 1; margin-top: 2px; }
+
+/* ── Phone mock ─────────────────────────────────────────────── */
+.exp-right { display: flex; justify-content: center; align-items: center; }
+
+.phone {
+  width: 320px; height: 650px; border-radius: 42px;
+  position: relative;
+  background: linear-gradient(160deg, #15171F, #0C0D12);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 40px 120px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.02) inset;
+  padding: 14px; overflow: hidden;
+}
+.phone::before {
+  content: ""; position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  width: 110px; height: 26px; background: #06070A;
+  border-radius: 0 0 16px 16px; z-index: 5;
+}
+.phone-screen {
+  width: 100%; height: 100%; border-radius: 30px; overflow: hidden;
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgba(var(--peri-rgb),0.16), transparent 70%),
+    #0B0C11;
+  display: flex; flex-direction: column; position: relative;
+}
+.ph-status {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 22px 0;
+  font-family: 'Space Mono', monospace; font-size: 12px; color: var(--ink-soft);
+}
+.ph-head {
+  display: flex; align-items: center; gap: 11px;
+  padding: 22px 22px 16px;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+.ph-avatar {
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  background: conic-gradient(from 200deg, var(--peri), var(--mint), var(--peri));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+  font-size: 15px; color: #0A0B0F;
+}
+.ph-name {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+  font-size: 15px; color: #fff;
+}
+.ph-status-label { font-size: 11px; color: var(--mint); letter-spacing: 0.04em; }
+
+.ph-body {
+  flex: 1; padding: 22px;
+  display: flex; flex-direction: column; gap: 16px;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.ph-body.swapping { opacity: 0; transform: translateY(8px); }
+
+.ph-eyebrow {
+  font-family: 'Space Mono', monospace; font-size: 10.5px;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--peri);
+}
+.ph-bubble {
+  background: var(--glass-2); border: 1px solid var(--hairline-soft);
+  border-radius: 16px 16px 16px 5px; padding: 16px 17px;
+  font-size: 14.5px; line-height: 1.5; color: var(--ink);
+}
+.ph-metric {
+  border: 1px solid var(--hairline-soft); border-radius: 14px;
+  padding: 15px 16px; background: rgba(255,255,255,0.02);
+}
+.ph-metric-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: 'Space Mono', monospace; font-size: 10px;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint);
+}
+.ph-mval { color: var(--mint); }
+.ph-spark {
+  margin-top: 10px; width: 100%; height: 46px; display: block;
+}
+.ph-cta { margin-top: auto; }
+.ph-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--hairline); border-radius: 100px;
+  padding: 9px 15px; font-size: 12.5px; color: var(--ink);
+}
+.ph-pill-icon { color: var(--peri); }
+
+.exp-progress {
+  position: absolute; left: 40px; bottom: 50px;
+  display: flex; gap: 7px;
+}
+.exp-progress-dot {
+  width: 26px; height: 2px;
+  background: var(--hairline); border-radius: 2px;
+  transition: background 0.4s ease;
+}
+.exp-progress-dot.on { background: var(--mint); }
+
+.exp-steps { }
+.exp-step { height: 100vh; }
+
+/* ── Manifesto band ─────────────────────────────────────────── */
+.band {
+  position: relative; z-index: 2;
+  padding: 160px 24px; text-align: center;
+}
+.band-inner { max-width: 900px; margin: 0 auto; }
+.band h2 {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+  font-size: clamp(34px, 6.4vw, 88px); line-height: 0.98;
+  letter-spacing: -0.04em; color: var(--ink); text-wrap: balance;
+}
+.band h2 .dim { color: var(--ink-faint); }
+.band p {
+  margin-top: 34px; font-size: clamp(16px, 2.3vw, 19px);
+  line-height: 1.6; color: var(--ink-soft);
+  max-width: 560px; margin-left: auto; margin-right: auto; text-wrap: pretty;
+}
+
+/* ── Stats ──────────────────────────────────────────────────── */
+.stats {
+  position: relative; z-index: 2;
+  max-width: 1180px; margin: 0 auto; padding: 0 40px 40px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+  background: var(--hairline-soft);
+  border: 1px solid var(--hairline-soft); border-radius: 20px; overflow: hidden;
+}
+.stat { background: var(--bg); padding: 40px 32px; }
+.stat-k {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+  font-size: clamp(34px, 5vw, 52px); letter-spacing: -0.03em; color: var(--ink);
+}
+.stat-k .u { color: var(--peri); }
+.stat-d { margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
+
+/* ── CTA ────────────────────────────────────────────────────── */
+.cta {
+  position: relative; z-index: 2;
+  padding: 170px 24px 120px; text-align: center;
+}
+.cta h2 {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+  font-size: clamp(40px, 8vw, 110px); line-height: 0.92;
+  letter-spacing: -0.045em;
+  background: linear-gradient(180deg, #fff, #9AA0B0);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.cta p { margin-top: 26px; font-size: clamp(15px, 2.2vw, 18px); color: var(--ink-soft); }
+
+.stores { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 48px; }
+
+.store-btn {
+  position: relative; display: flex; align-items: center; gap: 13px;
+  padding: 13px 22px 13px 19px;
+  border: 1px solid var(--hairline); border-radius: 16px;
+  background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  cursor: not-allowed; text-align: left; min-width: 215px; opacity: 0.85;
+  transition: transform .5s var(--ease-out), border-color .5s ease, opacity .5s ease;
+  color: inherit;
+}
+.store-btn:hover { transform: translateY(-3px); opacity: 1; border-color: rgba(255,255,255,0.2); }
+.store-btn:focus-visible { cursor: not-allowed; }
+
+.store-icon { flex: none; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: #fff; }
+.store-icon svg { width: 100%; height: 100%; display: block; }
+.store-text { display: flex; flex-direction: column; line-height: 1.15; }
+.store-text .small {
+  font-size: 10.5px; letter-spacing: 0.04em; color: var(--ink-faint);
+  text-transform: uppercase; font-weight: 500;
+}
+.store-text .big {
+  font-family: 'Space Grotesk', sans-serif; font-size: 18px;
+  font-weight: 500; letter-spacing: -0.01em; color: var(--ink);
+}
+.coming-badge {
+  margin-left: auto; padding-left: 14px;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--mint); white-space: nowrap;
+  position: relative;
+}
+.coming-badge::before {
+  content: ""; position: absolute; top: -10px; bottom: -10px;
+  left: 0; width: 1px; background: var(--hairline);
+}
+
+/* ── Footer ─────────────────────────────────────────────────── */
+footer {
+  position: relative; z-index: 2;
+  border-top: 1px solid var(--hairline-soft);
+  padding: 40px 30px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px;
+  font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--ink-faint);
+}
+footer .brand {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+  font-size: 14px; letter-spacing: 0.02em;
+  text-transform: none; color: var(--ink-soft);
+}
+
+/* ── Scroll reveal ──────────────────────────────────────────── */
+.sr { opacity: 0; transform: translateY(28px); transition: opacity 1s var(--ease-out), transform 1s var(--ease-out); }
+.sr.in { opacity: 1; transform: none; }
+
+/* ── Reduced motion ─────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .enter, .sr { opacity: 1 !important; transform: none !important; }
+  .field .glow { animation: none; }
+  .boot.done { transition: none; }
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .exp-sticky {
+    grid-template-columns: 1fr; height: auto;
+    min-height: 100vh; padding-top: 100px; padding-bottom: 60px; gap: 36px;
+    position: static;
+  }
+  .exp-right { order: -1; }
+  .phone { transform: scale(0.82); margin: -40px 0; }
+  .exp-progress { display: none; }
+  .stats { grid-template-columns: 1fr; }
+}
+@media (max-width: 540px) {
+  .stores { flex-direction: column; width: 100%; max-width: 320px; margin-left: auto; margin-right: auto; }
+  .store-btn { width: 100%; }
+  .topbar { padding: 16px 18px; }
+  .band, .cta { padding-left: 18px; padding-right: 18px; }
+  .stats { margin-left: 18px; margin-right: 18px; padding-left: 0; padding-right: 0; }
+}
+</style>
+</head>
+<body class="booting">
+
+<!-- Boot -->
+<div class="boot" id="boot" role="status" aria-live="polite" aria-label="Loading Zelos">
+  <div class="boot-tag mono">Zelos System</div>
+  <div class="boot-word">ZELOS</div>
+  <div class="boot-count mono"><span id="bootNum">00</span>%</div>
+  <div class="boot-bar"><div class="boot-bar-fill" id="bootBarFill"></div></div>
+  <div class="boot-hint mono">Calibrating to you — tap to enter</div>
+</div>
+
+<!-- Ambient -->
+<div class="field" aria-hidden="true">
+  <span class="glow g-peri"></span>
+  <span class="glow g-mint"></span>
+</div>
+<div class="grid-lines" aria-hidden="true"></div>
+
+<!-- Topbar -->
+<header class="topbar">
+  <div class="brand">Zelos</div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero" aria-label="Zelos hero">
+    <span class="hero-eyebrow enter e1">
+      <span class="pip" aria-hidden="true"></span>360° Health Intelligence
+    </span>
+    <h1 class="hero-word enter e2">ZELOS</h1>
+    <p class="hero-tagline enter e3">Your whole health, finally in balance.</p>
+    <p class="hero-sub enter e4">A personal coach that learns your food, training, sleep, and mood — then reveals the patterns shaping how you feel, and guides body and mind with advice built only for you.</p>
+    <div class="hero-meta enter e5" aria-label="Zelos capabilities">
+      <span class="mono"><span class="dot" aria-hidden="true"></span>Nutrition</span>
+      <span class="mono"><span class="dot" aria-hidden="true"></span>Fitness</span>
+      <span class="mono"><span class="dot" aria-hidden="true"></span>Sleep</span>
+      <span class="mono"><span class="dot" aria-hidden="true"></span>Mind</span>
+    </div>
+    <div class="scroll-cue mono enter e5" aria-hidden="true">
+      <span>Scroll</span>
+      <span class="line"></span>
+    </div>
+  </section>
+
+  <!-- FEATURE EXPLORER -->
+  <section class="explorer" aria-label="What Zelos does">
+    <div class="exp-sticky">
+
+      <!-- Left rail -->
+      <div class="exp-left">
+        <div class="exp-intro">
+          <span class="label">The Engine</span>
+          <h2 class="big">One coach,<br />the whole picture.</h2>
+        </div>
+        <div class="exp-list" id="expList" role="list">
+          <div class="exp-item active" data-idx="0" role="listitem" tabindex="0" aria-label="Feature 1: Nutrition Intelligence">
+            <span class="exp-num" aria-hidden="true">01</span>
+            <div class="exp-body">
+              <h3>Nutrition Intelligence</h3>
+              <p>Not just calories — how food actually shapes your energy, mood, and recovery.</p>
+            </div>
+          </div>
+          <div class="exp-item" data-idx="1" role="listitem" tabindex="0" aria-label="Feature 2: Adaptive Fitness">
+            <span class="exp-num" aria-hidden="true">02</span>
+            <div class="exp-body">
+              <h3>Adaptive Fitness</h3>
+              <p>Training that flexes to your recovery — harder when you're ready, gentler when you're not.</p>
+            </div>
+          </div>
+          <div class="exp-item" data-idx="2" role="listitem" tabindex="0" aria-label="Feature 3: Mind and Body">
+            <span class="exp-num" aria-hidden="true">03</span>
+            <div class="exp-body">
+              <h3>Mind &amp; Body</h3>
+              <p>See how physical habits ripple into your mind, with supportive nudges to feel clearer.</p>
+            </div>
+          </div>
+          <div class="exp-item" data-idx="3" role="listitem" tabindex="0" aria-label="Feature 4: Pattern Discovery">
+            <span class="exp-num" aria-hidden="true">04</span>
+            <div class="exp-body">
+              <h3>Pattern Discovery</h3>
+              <p>Zelos links everything together to surface connections you'd never spot alone.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phone mock -->
+      <div class="exp-right">
+        <div class="phone" role="img" aria-label="Zelos app interface preview">
+          <div class="phone-screen">
+            <div class="ph-status mono">
+              <span id="phTime">9:41</span>
+              <span aria-hidden="true">● ● ●</span>
+            </div>
+            <div class="ph-head">
+              <div class="ph-avatar" aria-hidden="true">Z</div>
+              <div>
+                <div class="ph-name">Zelos</div>
+                <div class="ph-status-label">● analyzing your week</div>
+              </div>
+            </div>
+            <div class="ph-body" id="phBody">
+              <div class="ph-eyebrow" id="phEyebrow">Nutrition · insight</div>
+              <div class="ph-bubble" id="phBubble">Your 3 PM energy dips line up with lunches under 20g of protein. Want a few swaps that keep you steady?</div>
+              <div class="ph-metric">
+                <div class="ph-metric-row">
+                  <span id="phMlabel">Afternoon energy</span>
+                  <span class="ph-mval" id="phMval">+18%</span>
+                </div>
+                <svg class="ph-spark" id="phSpark" viewBox="0 0 240 46" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="sparkGrad" x1="0" y1="0" x2="240" y2="0" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#7E8DEB" />
+                      <stop offset="1" stop-color="#78E0BA" />
+                    </linearGradient>
+                  </defs>
+                  <polyline id="phPoly" points="" stroke="url(#sparkGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div class="ph-cta">
+                <span class="ph-pill">
+                  <span class="ph-pill-icon" aria-hidden="true">＋</span>
+                  <span id="phPill">Show me the swaps</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress indicators -->
+      <div class="exp-progress" aria-hidden="true" id="expProgress">
+        <span class="exp-progress-dot on"></span>
+        <span class="exp-progress-dot"></span>
+        <span class="exp-progress-dot"></span>
+        <span class="exp-progress-dot"></span>
+      </div>
+
+    </div><!-- /.exp-sticky -->
+
+    <!-- Scroll driver (one height-100vh block per feature) -->
+    <div aria-hidden="true">
+      <div class="exp-step" data-idx="0"></div>
+      <div class="exp-step" data-idx="1"></div>
+      <div class="exp-step" data-idx="2"></div>
+      <div class="exp-step" data-idx="3"></div>
+    </div>
+
+  </section>
+
+  <!-- MANIFESTO -->
+  <section class="band" aria-labelledby="manifesto-heading">
+    <div class="band-inner">
+      <span class="label sr" style="margin-bottom:28px;display:inline-flex;">Manifesto</span>
+      <h2 id="manifesto-heading" class="sr">Less tracking. <span class="dim">More understanding.</span></h2>
+      <p class="sr">Health apps have spent a decade counting things. None of it tells you why you feel the way you do. Zelos connects the dots — and gives the answer back in plain language.</p>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats" role="list" aria-label="Zelos by the numbers">
+    <div class="stat sr" role="listitem">
+      <div class="stat-k">5<span class="u">+</span></div>
+      <div class="stat-d">Signals woven together — food, movement, sleep, activity, and mood.</div>
+    </div>
+    <div class="stat sr" role="listitem">
+      <div class="stat-k">24<span class="u">/7</span></div>
+      <div class="stat-d">Always learning quietly in the background, never asking for busywork.</div>
+    </div>
+    <div class="stat sr" role="listitem">
+      <div class="stat-k">1</div>
+      <div class="stat-d">Coach tuned entirely to you — the more it learns, the more it's yours.</div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <section class="cta" aria-labelledby="cta-heading">
+    <span class="label sr" style="margin-bottom:30px;display:inline-flex;">Coming Soon</span>
+    <h2 id="cta-heading" class="sr">A coach that<br />understands you.</h2>
+    <p class="sr">Zelos arrives on Android and iOS shortly. Be ready the moment it lands.</p>
+    <div class="stores sr">
+      <button class="store-btn" type="button" aria-disabled="true" aria-label="Google Play — coming soon">
+        <span class="store-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.6 2.3a1 1 0 0 0-.5.88v17.64a1 1 0 0 0 .5.88l9.62-9.7L3.6 2.3z" fill="#5BC9F5"/>
+            <path d="M16.9 8.36 13.22 12l3.68 3.64 3.9-2.2c.9-.51.9-1.37 0-1.88l-3.9-2.2z" fill="#FACC2E"/>
+            <path d="M3.6 2.3 13.22 12l3.68-3.64L5.2 1.93c-.6-.34-1.2-.2-1.6.37z" fill="#3DDC84"/>
+            <path d="M3.6 21.7c.4.57 1 .71 1.6.37l11.7-6.43L13.22 12 3.6 21.7z" fill="#F0524E"/>
+          </svg>
+        </span>
+        <span class="store-text">
+          <span class="small">Get it on</span>
+          <span class="big">Google Play</span>
+        </span>
+        <span class="coming-badge">Coming soon</span>
+      </button>
+      <button class="store-btn" type="button" aria-disabled="true" aria-label="App Store — coming soon">
+        <span class="store-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <path d="M16.36 12.78c-.02-2.07 1.69-3.06 1.77-3.11-.96-1.41-2.46-1.6-3-1.62-1.27-.13-2.49.75-3.14.75-.65 0-1.65-.73-2.71-.71-1.39.02-2.68.81-3.4 2.06-1.45 2.52-.37 6.25 1.04 8.29.69 1 1.51 2.12 2.58 2.08 1.04-.04 1.43-.67 2.69-.67 1.25 0 1.61.67 2.71.65 1.12-.02 1.83-1.02 2.51-2.02.79-1.16 1.12-2.28 1.13-2.34-.02-.01-2.17-.83-2.19-3.29zM14.3 5.81c.57-.7.96-1.66.85-2.62-.83.03-1.83.55-2.42 1.24-.53.61-.99 1.6-.87 2.54.93.07 1.87-.47 2.44-1.16z"/>
+          </svg>
+        </span>
+        <span class="store-text">
+          <span class="small">Download on the</span>
+          <span class="big">App Store</span>
+        </span>
+        <span class="coming-badge">Coming soon</span>
+      </button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="brand">Zelos</div>
+  <div class="mono">© 2026 Zelos</div>
+</footer>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ── Boot ── */
+  var boot    = document.getElementById('boot');
+  var numEl   = document.getElementById('bootNum');
+  var fillEl  = document.getElementById('bootBarFill');
+  var entered = false;
+
+  function enter() {
+    if (entered) return;
+    entered = true;
+    boot.classList.add('done');
+    document.body.classList.remove('booting');
+    document.body.classList.add('entered');
+  }
+
+  if (reduce) {
+    numEl.textContent = '100';
+    fillEl.style.width = '100%';
+    setTimeout(enter, 200);
+  } else {
+    var start = null, dur = 2100;
+    function tick(t) {
+      if (start === null) start = t;
+      var p = Math.min(1, (t - start) / dur);
+      var e = 1 - Math.pow(1 - p, 2.2); // ease-out
+      var v = Math.round(e * 100);
+      numEl.textContent = (v < 10 ? '0' : '') + v;
+      fillEl.style.width = (e * 100) + '%';
+      if (p < 1) { requestAnimationFrame(tick); }
+      else { setTimeout(enter, 360); }
+    }
+    requestAnimationFrame(tick);
+  }
+  boot.addEventListener('click', enter);
+
+  /* ── Live clock in phone ── */
+  var phTimeEl = document.getElementById('phTime');
+  function syncClock() {
+    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    phTimeEl.textContent = h + ':' + (m < 10 ? '0' : '') + m;
+  }
+  syncClock();
+  setInterval(syncClock, 15000);
+
+  /* ── Feature data ── */
+  var FEATURES = [
+    {
+      eyebrow: 'Nutrition · insight',
+      bubble:  "Your 3 PM energy dips line up with lunches under 20g of protein. Want a few swaps that keep you steady?",
+      mlabel:  'Afternoon energy', mval: '+18%',
+      spark:   [22,20,24,18,30,16,34,22,40,28,42],
+      pill:    'Show me the swaps'
+    },
+    {
+      eyebrow: 'Fitness · adapt',
+      bubble:  "Last night ran short on sleep, so I've eased tomorrow's strength session by two sets. We'll push again Thursday.",
+      mlabel:  'Recovery score', mval: '64%',
+      spark:   [30,34,28,38,32,40,26,30,24,28,22],
+      pill:    "View tomorrow's plan"
+    },
+    {
+      eyebrow: 'Mind · wellbeing',
+      bubble:  "Your calmest days this week all began with a morning walk. Want me to protect that window tomorrow?",
+      mlabel:  'Mood, 7-day', mval: 'Lifting',
+      spark:   [16,18,22,20,26,24,30,28,34,33,38],
+      pill:    'Protect my morning'
+    },
+    {
+      eyebrow: 'Patterns · discovery',
+      bubble:  "Caffeine after 4 PM → restless sleep → lower mood the next day. I've now seen this 4 times this month.",
+      mlabel:  'Pattern confidence', mval: 'High',
+      spark:   [20,38,18,40,16,42,14,44,12,40,18],
+      pill:    'See the full chain'
+    }
+  ];
+
+  function buildSparkPoints(arr) {
+    var W = 240, H = 46, PAD = 3;
+    var max = Math.max.apply(null, arr), min = Math.min.apply(null, arr);
+    var span = max - min || 1;
+    return arr.map(function (v, i) {
+      var x = (i / (arr.length - 1)) * W;
+      var y = PAD + (1 - (v - min) / span) * (H - PAD * 2);
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+  }
+
+  var phBody   = document.getElementById('phBody');
+  var phPoly   = document.getElementById('phPoly');
+  var current  = 0;
+
+  function renderFeature(i) {
+    var d = FEATURES[i];
+    document.getElementById('phEyebrow').textContent = d.eyebrow;
+    document.getElementById('phBubble').textContent  = d.bubble;
+    document.getElementById('phMlabel').textContent  = d.mlabel;
+    document.getElementById('phMval').textContent    = d.mval;
+    document.getElementById('phPill').textContent    = d.pill;
+    phPoly.setAttribute('points', buildSparkPoints(d.spark));
+  }
+
+  var items    = Array.prototype.slice.call(document.querySelectorAll('.exp-item'));
+  var steps    = Array.prototype.slice.call(document.querySelectorAll('.exp-step'));
+  var progDots = Array.prototype.slice.call(document.querySelectorAll('.exp-progress-dot'));
+
+  function setActive(i) {
+    if (i === current) return;
+    current = i;
+
+    items.forEach(function (el, idx) { el.classList.toggle('active', idx === i); });
+    progDots.forEach(function (dot, idx) { dot.classList.toggle('on', idx === i); });
+
+    if (reduce) { renderFeature(i); return; }
+    phBody.classList.add('swapping');
+    setTimeout(function () {
+      renderFeature(i);
+      phBody.classList.remove('swapping');
+    }, 260);
+  }
+
+  renderFeature(0);
+
+  /* Scroll-driven activation */
+  if ('IntersectionObserver' in window) {
+    var stepIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) setActive(parseInt(e.target.dataset.idx, 10));
+      });
+    }, { rootMargin: '-48% 0px -48% 0px', threshold: 0 });
+    steps.forEach(function (s) { stepIO.observe(s); });
+  }
+
+  /* Click to jump */
+  items.forEach(function (el) {
+    function jump() {
+      var i = parseInt(el.dataset.idx, 10);
+      var step = steps[i];
+      if (step && step.getBoundingClientRect) {
+        window.scrollTo({
+          top: step.getBoundingClientRect().top + window.pageYOffset - window.innerHeight * 0.2,
+          behavior: 'smooth'
+        });
+      }
+      setActive(i);
+    }
+    el.addEventListener('click', jump);
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(); } });
+  });
+
+  /* ── Scroll reveal ── */
+  var srEls = Array.prototype.slice.call(document.querySelectorAll('.sr'));
+  if (reduce || !('IntersectionObserver' in window)) {
+    srEls.forEach(function (el) { el.classList.add('in'); });
+  } else {
+    var srIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); srIO.unobserve(e.target); }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+    srEls.forEach(function (el) { srIO.observe(el); });
+  }
+})();
+</script>
+</body>
+</html>
